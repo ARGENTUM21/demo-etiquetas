@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Demonstração — Automação de Etiquetas</title>
+<style>
+  :root{--azul:#1d4ed8;--azul2:#2563eb;--fundo:#f1f5f9;--card:#fff;--texto:#0f172a;--muted:#64748b;--verde:#16a34a;--vermelho:#dc2626;--borda:#e2e8f0}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--fundo);color:var(--texto);line-height:1.55}
+  header{background:linear-gradient(135deg,var(--azul),#0ea5e9);color:#fff;padding:2.2rem 1rem;text-align:center}
+  header h1{margin:.2rem 0;font-size:1.9rem}
+  header p{margin:.3rem auto;max-width:640px;opacity:.95}
+  .selo{display:inline-block;background:#facc15;color:#713f12;font-weight:700;padding:.25rem .8rem;border-radius:999px;font-size:.85rem}
+  main{max-width:900px;margin:0 auto;padding:1.2rem 1rem 3rem}
+  section{background:var(--card);border:1px solid var(--borda);border-radius:14px;padding:1.4rem;margin:1rem 0;box-shadow:0 2px 8px rgba(15,23,42,.05)}
+  h2{margin-top:0;font-size:1.25rem}
+  .pedido{background:#f8fafc;border:1px dashed #94a3b8;border-radius:10px;padding:1rem;font-size:.98rem}
+  .pedido strong{color:var(--azul)}
+  button{cursor:pointer;border:0;border-radius:10px;padding:.75rem 1.3rem;font-size:1rem;font-weight:600;transition:.15s}
+  .primario{background:var(--azul2);color:#fff}
+  .primario:hover{background:var(--azul)}
+  .secundario{background:#e2e8f0;color:var(--texto)}
+  .secundario:hover{background:#cbd5e1}
+  .acoes{display:flex;gap:.7rem;flex-wrap:wrap;margin-top:1rem}
+  .status{margin-top:1rem;padding:.8rem 1rem;border-radius:10px;display:none;font-weight:600}
+  .status.ok{display:block;background:#dcfce7;color:#14532d;border:1px solid #86efac}
+  .status.bloqueio{display:block;background:#fee2e2;color:#7f1d1d;border:1px solid #fca5a5}
+  .etiquetas{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1rem;margin-top:1rem}
+  .etiqueta{border:2px solid var(--texto);border-radius:8px;padding:1rem;background:#fff;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.9rem}
+  .etiqueta .tipo{font-weight:700;text-transform:uppercase;letter-spacing:.05em;border-bottom:1px dashed #94a3b8;padding-bottom:.4rem;margin-bottom:.6rem}
+  .barcode{height:44px;margin-top:.7rem;background:repeating-linear-gradient(90deg,#0f172a 0 2px,#fff 2px 5px,#0f172a 5px 6px,#fff 6px 10px,#0f172a 10px 13px,#fff 13px 15px)}
+  .codigo{text-align:center;letter-spacing:.25em;margin-top:.3rem}
+  ol.fluxo{padding-left:1.3rem}
+  ol.fluxo li{margin:.45rem 0}
+  blockquote{margin:0;background:#eff6ff;border-left:4px solid var(--azul2);padding:1rem 1.1rem;border-radius:0 10px 10px 0}
+  .nota{color:var(--muted);font-size:.9rem}
+  footer{text-align:center;color:var(--muted);font-size:.88rem;padding:1rem}
+  @media print{header,.acoes,.status,section.fluxo,section.proposta,footer{display:none}body{background:#fff}section{border:0;box-shadow:none}}
+</style>
+</head>
+<body>
+<header>
+  <span class="selo">⚠️ DEMONSTRAÇÃO — dados 100% fictícios</span>
+  <h1>Automação de Etiquetas</h1>
+  <p>Veja o fluxo funcionando: um pedido entra, duas etiquetas saem prontas — e o sistema bloqueia a impressão duplicada do mesmo pedido.</p>
+</header>
+
+<main>
+  <section aria-labelledby="titulo-demo">
+    <h2 id="titulo-demo">🧪 Teste você mesmo (simulação)</h2>
+    <div class="pedido" id="pedido">
+      <strong>Pedido fictício nº <span id="ped-numero">1042</span></strong><br>
+      Cliente (fictício): <span id="ped-cliente">Maria Exemplo da Silva</span><br>
+      Endereço (fictício): Rua das Flores, 123 — Centro, Cidade Exemplo/SP, CEP 00000-000<br>
+      Itens: 2 volumes — Caixa A (1,2 kg) e Caixa B (0,8 kg)
+    </div>
+
+    <div class="acoes">
+      <button class="primario" id="btn-gerar" type="button">🖨️ Gerar etiquetas do pedido</button>
+      <button class="secundario" id="btn-novo" type="button">🔄 Simular novo pedido</button>
+    </div>
+
+    <div class="status" id="status" role="status" aria-live="polite"></div>
+    <div class="etiquetas" id="etiquetas"></div>
+    <p class="nota">Dica: depois de gerar, clique de novo em “Gerar etiquetas do pedido” para ver o bloqueio contra impressão duplicada em ação.</p>
+  </section>
+
+  <section class="fluxo" aria-labelledby="titulo-fluxo">
+    <h2 id="titulo-fluxo">⚙️ Como o fluxo funciona</h2>
+    <ol class="fluxo">
+      <li><strong>O pedido chega</strong> (planilha, loja virtual ou sistema) com cliente, endereço e volumes.</li>
+      <li><strong>O programa confere os dados</strong> e monta uma etiqueta para cada volume, com código único por pedido.</li>
+      <li><strong>As etiquetas são geradas</strong> prontas para imprimir, sem digitar nada na mão.</li>
+      <li><strong>O pedido fica marcado como “etiquetas geradas”</strong> — se alguém tentar gerar de novo, o sistema bloqueia e avisa, evitando etiqueta duplicada e envio repetido.</li>
+      <li>Para um pedido novo, o ciclo recomeça normalmente.</li>
+    </ol>
+    <p class="nota">Nesta página tudo é simulação no seu navegador, com dados inventados só para demonstrar. Nenhum dado real é usado ou enviado.</p>
+  </section>
+
+  <section class="proposta" aria-labelledby="titulo-proposta">
+    <h2 id="titulo-proposta">✉️ Trecho pronto para propostas (99Freelas / Workana)</h2>
+    <blockquote id="trecho">Olá! Posso automatizar a geração das suas etiquetas: o programa lê os pedidos, monta as etiquetas de cada volume prontas para imprimir e bloqueia a impressão duplicada do mesmo pedido, evitando retrabalho e envio repetido. Veja uma demonstração clicável do fluxo funcionando (com dados fictícios): [cole aqui o link desta página]. Se fizer sentido, adapto para a sua planilha ou sistema e entrego com testes e instruções de uso.</blockquote>
+    <div class="acoes">
+      <button class="primario" id="btn-copiar" type="button">📋 Copiar trecho</button>
+    </div>
+    <div class="status" id="status-copia" role="status" aria-live="polite"></div>
+  </section>
+</main>
+
+<footer>Demonstração com dados fictícios — nenhum cliente, pedido ou resultado real é representado nesta página.</footer>
+
+<script>
+(function () {
+  "use strict";
+  var pedidosGerados = {}; // registro de pedidos que já tiveram etiquetas geradas
+  var numeroAtual = 1042;
+  var clientesFicticios = [
+    "Maria Exemplo da Silva",
+    "João Modelo dos Santos",
+    "Ana Demonstração Pereira",
+    "Carlos Amostra Oliveira"
+  ];
+  var indiceCliente = 0;
+
+  var btnGerar = document.getElementById("btn-gerar");
+  var btnNovo = document.getElementById("btn-novo");
+  var btnCopiar = document.getElementById("btn-copiar");
+  var status = document.getElementById("status");
+  var areaEtiquetas = document.getElementById("etiquetas");
+  var pedNumero = document.getElementById("ped-numero");
+  var pedCliente = document.getElementById("ped-cliente");
+
+  function mostrarStatus(tipo, texto) {
+    status.className = "status " + tipo;
+    status.textContent = texto;
+  }
+
+  function etiquetaHTML(volume, peso, codigo) {
+    return '<div class="etiqueta">' +
+      '<div class="tipo">Etiqueta de envio — Volume ' + volume + ' de 2</div>' +
+      'Pedido fictício nº ' + numeroAtual + '<br>' +
+      'Destinatário: ' + pedCliente.textContent + '<br>' +
+      'Rua das Flores, 123 — Centro<br>Cidade Exemplo/SP — CEP 00000-000<br>' +
+      'Peso: ' + peso +
+      '<div class="barcode" aria-hidden="true"></div>' +
+      '<div class="codigo">' + codigo + '</div>' +
+      '</div>';
+  }
+
+  btnGerar.addEventListener("click", function () {
+    if (pedidosGerados[numeroAtual]) {
+      mostrarStatus("bloqueio",
+        "🚫 Bloqueado: as etiquetas do pedido fictício nº " + numeroAtual +
+        " já foram geradas. A impressão duplicada foi impedida para evitar envio repetido. " +
+        "Use “Simular novo pedido” para testar outro pedido.");
+      return;
+    }
+    pedidosGerados[numeroAtual] = true;
+    var base = "DEMO" + numeroAtual;
+    areaEtiquetas.innerHTML =
+      etiquetaHTML("1 (Caixa A)", "1,2 kg", base + "-V1") +
+      etiquetaHTML("2 (Caixa B)", "0,8 kg", base + "-V2");
+    mostrarStatus("ok",
+      "✅ 2 etiquetas geradas para o pedido fictício nº " + numeroAtual +
+      " e pedido marcado como concluído. Tente gerar de novo para ver o bloqueio.");
+  });
+
+  btnNovo.addEventListener("click", function () {
+    numeroAtual += 1;
+    indiceCliente = (indiceCliente + 1) % clientesFicticios.length;
+    pedNumero.textContent = numeroAtual;
+    pedCliente.textContent = clientesFicticios[indiceCliente];
+    areaEtiquetas.innerHTML = "";
+    mostrarStatus("ok",
+      "🆕 Novo pedido fictício nº " + numeroAtual + " carregado. Clique em “Gerar etiquetas do pedido”.");
+  });
+
+  btnCopiar.addEventListener("click", function () {
+    var texto = document.getElementById("trecho").textContent.trim();
+    var aviso = document.getElementById("status-copia");
+    function confirmar() {
+      aviso.className = "status ok";
+      aviso.textContent = "✅ Trecho copiado. É só colar na proposta e trocar o trecho entre colchetes pelo link público desta página.";
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(texto).then(confirmar, function () {
+        aviso.className = "status bloqueio";
+        aviso.textContent = "Não consegui copiar automaticamente — selecione o texto acima e copie manualmente.";
+      });
+    } else {
+      aviso.className = "status bloqueio";
+      aviso.textContent = "Selecione o texto acima e copie manualmente.";
+    }
+  });
+})();
+</script>
+</body>
+</html>
